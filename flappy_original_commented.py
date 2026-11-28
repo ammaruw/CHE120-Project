@@ -4,11 +4,11 @@
 # RA: The original code below is unchanged. Every comment is initialled by
 # RA: the group member who wrote it.
 #
-# Group members (full name, initials, GitHub username):
-#   Abdullah [last name] ([initials]) - GitHub: abdullahsfz
-#   Jayden [last name] ([initials]) - GitHub: [username]
-#   Raahim Arain (RA) - GitHub: RaahimArain
-#   Ammar [last name] ([initials]) - GitHub: ammaruw
+# Group members (GitHub username):
+#   Abdullah - abdullahsfz
+#   Jayden
+#   Raahim Arain (RA) - RaahimArain
+#   Ammar - ammaruw
 #
 # Repository: https://github.com/ammaruw/CHE120-Project
 

@@ -3,12 +3,11 @@
 CHE 120 Project, Fall 2026 - Group 31. Based on Flappy from Free Python
 Games by Grant Jenks: https://grantjenks.com/docs/freegames/flappy.html
 
-Group members (full name, initials, GitHub username). Every comment is
-initialled by the member who wrote it.
-    Abdullah [last name] ([initials]), abdullahsfz - the molecule (player)
-    Jayden [last name] ([initials]), [username]   - pillars (obstacles)
-    Raahim Arain (RA), RaahimArain                - tunnels, game flow, reactants, balancing
-    Ammar [last name] ([initials]), ammaruw       - visuals and rules sheet
+Group members (GitHub username). Every comment is initialled by its author.
+    Abdullah (abdullahsfz) - the molecule (player)
+    Jayden - pillars (obstacles)
+    Raahim Arain, RA (RaahimArain) - tunnels, game flow, reactants, balancing
+    Ammar (ammaruw) - visuals and rules sheet
 
 Repository: https://github.com/ammaruw/CHE120-Project
 
