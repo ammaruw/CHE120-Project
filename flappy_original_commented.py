@@ -1,16 +1,11 @@
-# RA: CHE 120 Project, Fall 2026 - Group 31
-# RA: Original game: Flappy, from Free Python Games by Grant Jenks
-# RA:   https://grantjenks.com/docs/freegames/flappy.html
-# RA: The original code below is unchanged. Every comment is initialled by
-# RA: the group member who wrote it.
+# CHE 120 Project, Group 31
+# Original game: Flappy, from Free Python Games by Grant Jenks
+# https://grantjenks.com/docs/freegames/flappy.html
 #
-# Group members (GitHub username):
-#   Abdullah - abdullahsfz
-#   Jayden
-#   Raahim Arain (RA) - RaahimArain
-#   Ammar - ammaruw
-#
-# Repository: https://github.com/ammaruw/CHE120-Project
+# Abdullah (abdullahsfz)
+# Jayden
+# Raahim Arain, RA (RaahimArain)
+# Ammar (ammaruw)
 
 """Flappy, game inspired by Flappy Bird.
 
@@ -44,33 +39,24 @@ def inside(point):
 
 def draw(alive):
     """Draw screen objects."""
-    # RA: Erase everything drawn in the last frame. The game redraws the
-    # RA: whole screen every frame instead of moving shapes around, which
-    # RA: is the simplest way to animate with turtle.
+    # RA: erase the last frame, the whole screen gets redrawn every frame
     clear()
 
-    # RA: Move to the bird's position. The pen is up (see up() at the
-    # RA: bottom), so moving here does not draw a line.
+    # RA: go to the bird, the pen is up so this doesn't draw a line
     goto(bird.x, bird.y)
 
-    # RA: Draw the bird as a 10-pixel dot. It is green while the bird is
-    # RA: alive and turns red on the frame it crashes, so the player can
-    # RA: see exactly where they lost.
+    # RA: green while alive, red when it crashes so you can see where you lost
     if alive:
         dot(10, 'green')
     else:
         dot(10, 'red')
 
-    # RA: Draw every obstacle as a black 20-pixel dot at its current
-    # RA: position. Obstacles are twice the bird's size, which makes them
-    # RA: easy to see and harder to slip past.
+    # RA: obstacles are black dots twice the bird's size so they're harder to get past
     for ball in balls:
         goto(ball.x, ball.y)
         dot(20, 'black')
 
-    # RA: tracer(False) turned off automatic screen refreshing, so nothing
-    # RA: drawn above appears until update() shows the finished frame all
-    # RA: at once. Without this the screen would flicker as each dot is drawn.
+    # RA: show the whole frame at once so the screen doesn't flicker
     update()
 
 
@@ -102,31 +88,23 @@ def move():
     ontimer(move, 50)
 
 
-# RA: Open a 420 x 420 pixel window, 370 pixels from the left edge of the
-# RA: screen and at the top. The play area checked by inside() is -200 to
-# RA: 200, so this leaves a 10-pixel border on each side.
+# RA: 420 x 420 window, the play area in inside() is 400 x 400 so there's a small border
 setup(420, 420, 370, 0)
 
-# RA: Hide the turtle's arrow cursor; only the dots it stamps should show.
+# RA: hide the turtle arrow so only the dots show
 hideturtle()
 
-# RA: Lift the pen so moving between the bird and the obstacles never draws
-# RA: lines. Everything visible is drawn with dot().
+# RA: lift the pen so moving around doesn't draw lines
 up()
 
-# RA: Turn off turtle's step-by-step animation so each frame is drawn
-# RA: instantly. draw() then shows each finished frame with update().
+# RA: turn off animation so frames draw instantly, draw() calls update() instead
 tracer(False)
 
-# RA: Call tap() whenever the player clicks anywhere on the screen. turtle
-# RA: passes the click's x and y to tap(), which makes the bird jump.
+# RA: clicking anywhere calls tap(), which makes the bird jump
 onscreenclick(tap)
 
-# RA: Start the game loop. move() updates and redraws everything, then uses
-# RA: ontimer to call itself again 50 ms later (20 frames per second).
+# RA: start the game loop, move() calls itself every 50 ms
 move()
 
-# RA: Hand control to turtle's event loop. This keeps the window open and
-# RA: listening for clicks and timer calls; without it the program would
-# RA: end immediately.
+# RA: keeps the window open and listening for clicks, otherwise the program ends
 done()
