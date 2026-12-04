@@ -23,6 +23,7 @@ WALL = 58      # RA: thickness of the pipes at the top and bottom of the backgro
 FRAME_MS = 50  # RA: same as the original, 20 frames a second
 FPS = 1000 // FRAME_MS
 BANNER_SECONDS = 2  # RA: no new obstacles for the first 2 s of each tunnel
+SPEED_UP = 0.003    # RA: everything gets 0.3% faster every second you survive, about 1.36x by the end
 
 START_RADIUS = 8
 MIN_RADIUS = 6
@@ -458,8 +459,12 @@ def update_game():
     if banner_frames > 0:
         banner_frames -= 1
 
-    update_obstacles(current['pillar_speed'], current['pillar_spawn'], can_spawn)
-    move_reactants(current['pillar_speed'])
+    # RA: speed up the longer you survive, the spawn time shrinks by the same amount so
+    # RA: pillars keep the same spacing but come at you more often
+    pace = 1 + SPEED_UP * score
+    speed = current['pillar_speed'] * pace
+    update_obstacles(speed, current['pillar_spawn'] / pace, can_spawn)
+    move_reactants(speed)
     if can_spawn and randrange(current['reactant_spawn']) == 0:
         spawn_reactant()
     check_reactions()
@@ -545,7 +550,7 @@ def draw():
         text(0, 60, 'DEW OR DIE', 40, '#7fd3ff', bold=True)
         text(0, 20, 'You are a water molecule. Survive all four tunnels.', 15)
         text(0, -8, 'Hold SPACE to rise, release to fall.', 15)
-        text(0, -36, 'You grow over time. Fly through reactants to shrink.', 15)
+        text(0, -36, 'You grow and everything speeds up. Fly through reactants to shrink.', 15)
         text(0, -85, 'Press SPACE to start', 18, '#ffd166', bold=True)
     else:
         draw_obstacles()
