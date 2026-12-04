@@ -2,10 +2,10 @@
 # Original game: Flappy, from Free Python Games by Grant Jenks
 # https://grantjenks.com/docs/freegames/flappy.html
 #
-# Abdullah, AS(abdullahsfz)
-# Jayden, JJ (JaydenUWaterloo)
+# Abdullah Sarfraz, AS (abdullahsfz)
+# Jayden Jang, JJ (JaydenUWaterloo)
 # Raahim Arain, RA (RaahimArain)
-# Ammar, AR (ammaruw)
+# Ammar Rao, AR (ammaruw)
 
 """Flappy, game inspired by Flappy Bird.
 

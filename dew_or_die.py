@@ -2,10 +2,10 @@
 # Based on Flappy from Free Python Games by Grant Jenks
 # https://grantjenks.com/docs/freegames/flappy.html
 #
-# Abdullah, AS (abdullahsfz) - the molecule
-# Jayden, JJ (JaydenUWaterloo) - pillars
+# Abdullah Sarfraz, AS (abdullahsfz) - the molecule
+# Jayden Jang, JJ (JaydenUWaterloo) - pillars
 # Raahim Arain, RA (RaahimArain) - tunnels, game flow, reactants, balancing
-# Ammar, AR (ammaruw) - visuals and rules sheet
+# Ammar Rao, AR (ammaruw) - visuals and rules sheet
 
 import os
 from random import choice, choices, randrange
