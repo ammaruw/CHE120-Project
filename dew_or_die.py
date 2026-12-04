@@ -2,13 +2,13 @@
 # Based on Flappy from Free Python Games by Grant Jenks
 # https://grantjenks.com/docs/freegames/flappy.html
 #
-# Abdullah (abdullahsfz) - the molecule
-# Jayden - pillars
+# Abdullah, AS (abdullahsfz) - the molecule
+# Jayden, JJ (JaydenUWaterloo) - pillars
 # Raahim Arain, RA (RaahimArain) - tunnels, game flow, reactants, balancing
-# Ammar (ammaruw) - visuals and rules sheet
+# Ammar, AR (ammaruw) - visuals and rules sheet
 
 import os
-from random import choices, randrange
+from random import choice, choices, randrange
 from turtle import *
 
 from freegames import vector
@@ -32,24 +32,35 @@ REACTANT_SIZE = 18
 SHRINK_PER_WATER = 3   # RA: radius lost per water molecule used up
 MESSAGE_SECONDS = 2
 
-# RA: growth is pixels per second, the rest are pixels or frames
+# JJ: Ammar's pillar art comes in three sizes, these are their sizes on screen in pixels
+# JJ: bands are the hitbox, strips of (width, height) going from the tip of the pillar
+# JJ: to the wall, so the wide base counts but the empty corners beside it don't
+PILLAR_SIZES = {
+    'short': {'width': 116, 'height': 76, 'bands': [(100, 52), (116, 24)]},
+    'tall': {'width': 124, 'height': 160, 'bands': [(84, 116), (92, 16), (124, 28)]},
+    'wide': {'width': 188, 'height': 132, 'bands': [(120, 92), (144, 16), (188, 24)]},
+}
+MIN_GAP = 96   # JJ: smallest opening between pillars, the biggest molecule is 60 across
+
+# RA: growth is pixels per second, pillar_speed is pixels per frame,
+# RA: pillar_spawn is frames between pillars and reactant_spawn is a 1 in that many chance each frame
 TUNNELS = [
     {'name': 'Normal', 'state': 'liquid', 'pillar': 'normal', 'seconds': 30,
      'image': 'images/normal.gif', 'colour': '#3e4c6b', 'text': 'white',
      'intro': 'Liquid water. Dodge the pillars.',
-     'growth': 0.25, 'pillar_speed': 4, 'pillar_spawn': 30, 'reactant_spawn': 70},
+     'growth': 0.25, 'pillar_speed': 5, 'pillar_spawn': 64, 'reactant_spawn': 70},
     {'name': 'Cold', 'state': 'ice', 'pillar': 'ice', 'seconds': 30,
      'image': 'images/cold.gif', 'colour': '#6f9cc4', 'text': 'white',
      'intro': 'You froze into ice: heavy and slow to rise.',
-     'growth': 0.30, 'pillar_speed': 4, 'pillar_spawn': 26, 'reactant_spawn': 60},
+     'growth': 0.30, 'pillar_speed': 5, 'pillar_spawn': 60, 'reactant_spawn': 60},
     {'name': 'Hot', 'state': 'liquid', 'pillar': 'fire', 'seconds': 30,
      'image': 'images/hot.gif', 'colour': '#6b2a2a', 'text': 'white',
      'intro': 'You melted back into liquid, and everything moves faster.',
-     'growth': 0.40, 'pillar_speed': 6, 'pillar_spawn': 22, 'reactant_spawn': 55},
+     'growth': 0.40, 'pillar_speed': 7, 'pillar_spawn': 44, 'reactant_spawn': 55},
     {'name': 'Gas', 'state': 'steam', 'pillar': 'steam', 'seconds': 30,
      'image': 'images/gas.gif', 'colour': '#5f6570', 'text': 'white',
      'intro': 'You boiled into steam: light and floaty.',
-     'growth': 0.50, 'pillar_speed': 7, 'pillar_spawn': 18, 'reactant_spawn': 50},
+     'growth': 0.50, 'pillar_speed': 8, 'pillar_spawn': 38, 'reactant_spawn': 50},
 ]
 
 # RA: water is how many H2O the balanced equation uses, so it sets how much you shrink
@@ -87,11 +98,10 @@ message_frames = 0
 
 
 # MOLECULE (Abdullah)
-# RA: placeholder so the game runs, Abdullah replaces this section
 
 def press():
     """
-    Called when SPACE is pressed. For now this is the original tap().
+    Called when SPACE is pressed. Moves the molecule up, like tap() in the original.
     """
     bird.move(vector(0, 30))
 
@@ -104,7 +114,7 @@ def release():
 
 def update_player():
     """
-    Moves the molecule one frame. For now this is the original gravity.
+    Moves the molecule one frame. It falls 5 pixels, same gravity as the original.
     """
     bird.y -= 5
 
@@ -136,63 +146,174 @@ def draw_player():
     dot(radius * 2, {'liquid': '#3fa9f5', 'ice': '#e6f6ff', 'steam': '#d9d9d9'}[state])
 
 
-# PILLARS (Jayden)
-# RA: placeholder using the original game's dots, Jayden replaces this section
+# PILLARS (RA)
+# JJ: pillar art by Ammar, each type has a short, tall and wide pillar plus a flipped
+# JJ: copy of each for the ceiling, all in images/pillars
+
+def pillar_image(kind, size, side):
+    """
+    Finds the picture for one pillar.
+
+    Parameters:
+        kind (str): 'normal', 'ice', 'fire' or 'steam'.
+        size (str): 'short', 'tall' or 'wide'.
+        side (str): 'top' if it hangs from the ceiling, 'bottom' if it stands on the floor.
+
+    Returns:
+        str: path to the gif.
+    """
+    name = kind + '_' + size + ('_top' if side == 'top' else '') + '.gif'
+    return os.path.join(HERE, 'images', 'pillars', name)
+
+
+def load_pillar_images():
+    """
+    Tells turtle about every pillar gif so they can be stamped on screen.
+    """
+    for current in TUNNELS:
+        for size in PILLAR_SIZES:
+            for side in ('top', 'bottom'):
+                addshape(pillar_image(current['pillar'], size, side))
+
+
+def pick_sizes():
+    """
+    Picks the pillar sizes for the next obstacle.
+
+    Returns:
+        tuple: (top size, bottom size), None means no pillar on that side.
+    """
+    options = [None] + list(PILLAR_SIZES)
+    while True:
+        top = choice(options)
+        bottom = choice(options)
+        used = sum(PILLAR_SIZES[size]['height'] for size in (top, bottom) if size)
+        # JJ: try again if there's no pillar at all or the gap is too small to fit through
+        if (top or bottom) and HEIGHT - 2 * WALL - used >= MIN_GAP:
+            return top, bottom
+
 
 def update_obstacles(speed, spawn_every, can_spawn):
     """
-    Moves, spawns and removes obstacles.
+    Moves the pillars left, adds new ones and removes the ones that are gone.
 
     Parameters:
         speed (int): pixels moved left each frame.
-        spawn_every (int): on average, one new obstacle every this many frames.
+        spawn_every (int): frames between new pillars.
         can_spawn (bool): False during the start of a tunnel.
     """
-    for ball in pillars:
-        ball.x -= speed
-    if can_spawn and randrange(spawn_every) == 0:
-        pillars.append(vector(WIDTH // 2 - 1, randrange(-HEIGHT // 2 + WALL, HEIGHT // 2 - WALL)))
-    while len(pillars) > 0 and not inside(pillars[0]):
+    for p in pillars:
+        p['x'] -= speed
+
+    # JJ: new pillars start just off the right edge, 100 is half the widest pillar plus a bit
+    start = WIDTH / 2 + 100
+    # JJ: wait until the last pillar has moved far enough, the original's random chance
+    # JJ: would make pillars overlap
+    if can_spawn and (len(pillars) == 0 or pillars[-1]['x'] <= start - speed * spawn_every):
+        top, bottom = pick_sizes()
+        pillars.append({'x': start, 'top': top, 'bottom': bottom,
+                        'kind': TUNNELS[tunnel]['pillar']})
+
+    # JJ: the oldest pillar is always first, same idea as removing the dots in the original
+    while len(pillars) > 0 and pillars[0]['x'] < -WIDTH / 2 - 100:
         pillars.pop(0)
+
+
+def pillar_boxes(p):
+    """
+    Gets the hitbox rectangles for one obstacle.
+
+    Parameters:
+        p (dict): the obstacle from pillars.
+
+    Returns:
+        list: a (left, right, bottom, top) tuple for each rectangle.
+    """
+    wall = HEIGHT / 2 - WALL
+    boxes = []
+    for side in ('top', 'bottom'):
+        size = p[side]
+        if size:
+            # JJ: top pillars hang down from the ceiling so everything is flipped
+            sign = 1 if side == 'top' else -1
+            edge = sign * (wall - PILLAR_SIZES[size]['height'])  # JJ: where the tip is
+            for width, height in PILLAR_SIZES[size]['bands']:
+                end = edge + sign * height
+                boxes.append((p['x'] - width / 2, p['x'] + width / 2, min(edge, end), max(edge, end)))
+                edge = end
+    return boxes
+
+
+def touches(point, size, box):
+    """
+    Checks if a circle overlaps a rectangle.
+
+    Parameters:
+        point (vector): centre of the circle.
+        size (float): radius of the circle.
+        box (tuple): (left, right, bottom, top) of the rectangle.
+
+    Returns:
+        bool: True if they overlap, otherwise False.
+    """
+    left, right, bottom, top = box
+    # JJ: find the closest spot on the rectangle to the circle, then it's the original's distance check
+    closest = vector(min(max(point.x, left), right), min(max(point.y, bottom), top))
+    return abs(point - closest) < size
 
 
 def hit_obstacle():
     """
-    Checks if the molecule touches an obstacle.
+    Checks if the molecule touches a pillar.
 
     Returns:
         bool: True if it does, otherwise False.
     """
-    return any(abs(ball - bird) < radius + 10 for ball in pillars)
+    # JJ: uses the current radius, so the bigger the molecule gets the easier it is to hit one
+    return any(touches(bird, radius, box) for p in pillars for box in pillar_boxes(p))
 
 
 def clear_obstacles():
     """
-    Removes every obstacle.
+    Removes every pillar.
     """
     pillars.clear()
 
 
 def draw_obstacles():
     """
-    Draws every obstacle.
+    Stamps every pillar picture on the screen.
     """
-    for ball in pillars:
-        goto(ball.x, ball.y)
-        dot(20, 'black')
+    wall = HEIGHT / 2 - WALL
+    for p in pillars:
+        for side in ('top', 'bottom'):
+            size = p[side]
+            if size:
+                height = PILLAR_SIZES[size]['height']
+                shape(pillar_image(p['kind'], size, side))
+                # JJ: stamps are centred, so move half the height away from the wall
+                if side == 'top':
+                    goto(p['x'], wall - height / 2)
+                else:
+                    goto(p['x'], -wall + height / 2)
+                stamp()
 
 
 # REACTANTS (RA)
 
 def spawn_reactant():
     """
-    Adds a random reactant at the right edge at a random height.
+    Adds a random reactant at the right edge at a random height, unless that spot is inside a pillar.
     """
     # RA: weights make the common reactants show up more
     kind = choices(REACTANTS, weights=[r['weight'] for r in REACTANTS])[0]
     # RA: keep it between the walls so it can always be reached
     limit = HEIGHT // 2 - WALL - REACTANT_SIZE
-    reactants.append({'pos': vector(WIDTH // 2 - 1, randrange(-limit, limit)), 'kind': kind})
+    pos = vector(WIDTH // 2 - 1, randrange(-limit, limit))
+    # RA: skip this one if it would show up inside a pillar
+    if any(touches(pos, REACTANT_SIZE, box) for p in pillars for box in pillar_boxes(p)):
+        return
+    reactants.append({'pos': pos, 'kind': kind})
 
 
 def move_reactants(speed):
@@ -502,6 +623,7 @@ if __name__ == '__main__':
     onkeypress(space_down, 'space')
     onkeyrelease(space_up, 'space')
     onkey(restart, 'r')
+    load_pillar_images()
     set_background(TUNNELS[0])
     tick()
     done()
