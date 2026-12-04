@@ -146,7 +146,7 @@ def draw_player():
     dot(radius * 2, {'liquid': '#3fa9f5', 'ice': '#e6f6ff', 'steam': '#d9d9d9'}[state])
 
 
-# PILLARS (RA)
+# PILLARS (JJ)
 # JJ: pillar art by Ammar, each type has a short, tall and wide pillar plus a flipped
 # JJ: copy of each for the ceiling, all in images/pillars
 
