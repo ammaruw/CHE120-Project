@@ -33,6 +33,14 @@ START_RADIUS = 8
 MIN_RADIUS = 6     # RA: reactants can't shrink you past this, or you'd be too small to see
 MAX_RADIUS = 30    # RA: growth stops here so the game stays winnable
 
+# RA: how each state moves, in pixels per frame. lift and gravity are how quickly it speeds up
+# RA: when you hold or let go of SPACE, rise and fall are its top speeds
+PHYSICS = {
+    'liquid': {'lift': 1.5, 'gravity': 1.5, 'rise': 8, 'fall': 8},
+    'ice': {'lift': 1.0, 'gravity': 1.8, 'rise': 5, 'fall': 9},    # RA: heavy, so it climbs slowly and sinks fast
+    'steam': {'lift': 1.2, 'gravity': 0.9, 'rise': 8, 'fall': 6},  # RA: light, so it takes a while to come back down
+}
+
 # RA: size of Ammar's reactant picture on screen
 REACTANT_WIDTH = 36
 REACTANT_HEIGHT = 15
@@ -58,7 +66,7 @@ TUNNELS = [
      'growth': 0.25, 'pillar_speed': 5, 'pillar_spawn': 64, 'reactant_spawn': 70},
     {'name': 'Cold', 'state': 'ice', 'pillar': 'ice', 'seconds': 30,
      'image': 'images/cold.gif', 'colour': '#6f9cc4', 'text': 'white',
-     'intro': 'You froze into ice: heavy and slow to rise.',
+     'intro': 'You froze into ice: slow to rise and quick to sink.',
      'growth': 0.30, 'pillar_speed': 5, 'pillar_spawn': 60, 'reactant_spawn': 60},
     {'name': 'Hot', 'state': 'liquid', 'pillar': 'fire', 'seconds': 30,
      'image': 'images/hot.gif', 'colour': '#6b2a2a', 'text': 'white',
@@ -66,7 +74,7 @@ TUNNELS = [
      'growth': 0.40, 'pillar_speed': 7, 'pillar_spawn': 44, 'reactant_spawn': 55},
     {'name': 'Gas', 'state': 'steam', 'pillar': 'steam', 'seconds': 30,
      'image': 'images/gas.gif', 'colour': '#5f6570', 'text': 'white',
-     'intro': 'You boiled into steam: light and floaty.',
+     'intro': 'You boiled into steam: light, floaty and slow to fall.',
      'growth': 0.50, 'pillar_speed': 8, 'pillar_spawn': 38, 'reactant_spawn': 50},
 ]
 
@@ -96,7 +104,8 @@ REACTANT_IMAGE = os.path.join(HERE, 'images', 'reactant.gif')
 # RA: the molecule only moves up and down, everything else moves left past it
 bird = vector(-WIDTH // 4, 0)
 radius = START_RADIUS
-holding = False
+holding = False    # RA: True while SPACE is held down
+velocity = 0       # RA: pixels moved per frame, positive is up
 # RA: what's on screen right now, new ones go on the end so the oldest is first
 pillars = []
 reactants = []
@@ -116,25 +125,34 @@ message_frames = 0     # RA: frames left to show it
 
 def press():
     """
-    Called when SPACE is pressed. Moves the molecule up, like tap() in the original.
+    Called when SPACE is pressed. The molecule rises until it's released.
     """
-    # AS: holding the key repeats this, so you keep rising until you let go
-    bird.move(vector(0, 30))
+    global holding
+    # RA: just remember it's held, update_player() does the moving so it's smooth
+    holding = True
 
 
 def release():
     """
-    Called when SPACE is released.
+    Called when SPACE is released. The molecule starts to fall.
     """
-    # AS: nothing to do, gravity in update_player() already pulls it back down
+    global holding
+    holding = False
 
 
 def update_player():
     """
-    Moves the molecule one frame. It falls 5 pixels, same gravity as the original.
+    Moves the molecule one frame, using the physics of its current state.
     """
-    # AS: it's always falling, press() is the only thing that pushes it up
-    bird.y -= 5
+    global velocity
+    physics = PHYSICS[state]
+    # RA: speed up a bit each frame instead of jumping like the original, so each state has its own weight
+    # RA: min() and max() keep it under its top speed
+    if holding:
+        velocity = min(velocity + physics['lift'], physics['rise'])
+    else:
+        velocity = max(velocity - physics['gravity'], -physics['fall'])
+    bird.y += velocity
 
 
 def grow_hitbox(amount):
@@ -495,10 +513,13 @@ def start_game():
     """
     Resets everything and starts the first tunnel.
     """
-    global score, alive, game_state, message_frames
+    global score, alive, game_state, message_frames, holding, velocity
     # RA: put everything back, this runs for the first game and for every restart
     bird.x = -WIDTH // 4
     bird.y = 0
+    holding = False
+    # RA: start with a small hop so there's time to get to the space bar after clicking START
+    velocity = PHYSICS['liquid']['rise']
     score = 0.0
     alive = True
     message_frames = 0
