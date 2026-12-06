@@ -7,8 +7,10 @@
 # Raahim Arain, RA (RaahimArain) - tunnels, game flow, reactants, balancing
 # Ammar Rao, AR (ammaruw) - visuals and rules sheet
 
+# __: os finds the images folder, PhotoImage resizes the droplet and turtle draws everything
 import os
 from random import choice, choices, randrange
+from tkinter import PhotoImage
 from turtle import *
 
 from freegames import vector
@@ -17,21 +19,25 @@ from freegames import vector
 # SETTINGS (RA)
 # RA: all the numbers that change difficulty are here so they're easy to tune
 
+# __: size of the game in pixels, the backgrounds are drawn to fit it exactly
 WIDTH = 800
 HEIGHT = 450
 WALL = 58      # RA: thickness of the pipes at the top and bottom of the backgrounds
 FRAME_MS = 50  # RA: same as the original, 20 frames a second
-FPS = 1000 // FRAME_MS
+FPS = 1000 // FRAME_MS  # __: lets times be written in seconds and turned into frames
 BANNER_SECONDS = 2  # RA: no new obstacles for the first 2 s of each tunnel
 SPEED_UP = 0.003    # RA: everything gets 0.3% faster every second you survive, about 1.36x by the end
 
+# __: the molecule's hitbox is a circle, these are its radius in pixels
 START_RADIUS = 8
-MIN_RADIUS = 6
+MIN_RADIUS = 6     # __: reactants can't shrink you past this, or you'd be too small to see
 MAX_RADIUS = 30    # RA: growth stops here so the game stays winnable
 
-REACTANT_SIZE = 18
+# __: size of Ammar's reactant picture on screen
+REACTANT_WIDTH = 36
+REACTANT_HEIGHT = 15
 SHRINK_PER_WATER = 3   # RA: radius lost per water molecule used up
-MESSAGE_SECONDS = 2
+MESSAGE_SECONDS = 2    # __: how long the equation stays up after a reaction
 
 # JJ: Ammar's pillar art comes in three sizes, these are their sizes on screen in pixels
 # JJ: bands are the hitbox, strips of (width, height) going from the tip of the pillar
@@ -68,34 +74,42 @@ TUNNELS = [
 # RA: CuSO4 shrinks you the most so it is the rarest
 REACTANTS = [
     {'formula': 'CaO', 'equation': 'CaO + H₂O → Ca(OH)₂',
-     'water': 1, 'colour': '#e8e1d0', 'weight': 3},
+     'water': 1, 'weight': 3},
     {'formula': 'Na', 'equation': '2Na + 2H₂O → 2NaOH + H₂',
-     'water': 2, 'colour': '#b8c4cc', 'weight': 2},
+     'water': 2, 'weight': 2},
     {'formula': 'CuSO₄', 'equation': 'CuSO₄ + 5H₂O → CuSO₄·5H₂O',
-     'water': 5, 'colour': '#ffffff', 'weight': 1},
+     'water': 5, 'weight': 1},
 ]
 
+# __: Ammar's title screen, the button is (left, right, bottom, top) of START in the picture
+START_SCREEN = {'image': 'images/start.gif', 'colour': '#1e2f47'}
+START_BUTTON = (-135, 127, -157, -83)
+
+# __: full path to this folder, so the images load no matter where the game is run from
 HERE = os.path.dirname(os.path.abspath(__file__))
+REACTANT_IMAGE = os.path.join(HERE, 'images', 'reactant.gif')
 
 
 # SHARED VARIABLES (RA)
 # RA: the group agreed on these names, don't rename them
 
+# __: the molecule only moves up and down, everything else moves left past it
 bird = vector(-WIDTH // 4, 0)
 radius = START_RADIUS
 holding = False
+# __: what's on screen right now, new ones go on the end so the oldest is first
 pillars = []
 reactants = []
-tunnel = 0
+tunnel = 0         # __: which tunnel we're in, counting from 0 like the TUNNELS list
 state = 'liquid'   # RA: 'liquid', 'ice' or 'steam'
-score = 0.0
+score = 0.0        # __: seconds survived
 alive = True
 
 game_state = 'start'   # RA: 'start', 'playing', 'over' or 'win'
-tunnel_frames = 0
-banner_frames = 0
-message = ''
-message_frames = 0
+tunnel_frames = 0      # __: frames since this tunnel started
+banner_frames = 0      # __: frames left to show the tunnel's intro
+message = ''           # __: equation from the last reaction
+message_frames = 0     # __: frames left to show it
 
 
 # MOLECULE (Abdullah)
@@ -104,6 +118,7 @@ def press():
     """
     Called when SPACE is pressed. Moves the molecule up, like tap() in the original.
     """
+    # __: holding the key repeats this, so you keep rising until you let go
     bird.move(vector(0, 30))
 
 
@@ -111,12 +126,14 @@ def release():
     """
     Called when SPACE is released.
     """
+    # __: nothing to do, gravity in update_player() already pulls it back down
 
 
 def update_player():
     """
     Moves the molecule one frame. It falls 5 pixels, same gravity as the original.
     """
+    # __: it's always falling, press() is the only thing that pushes it up
     bird.y -= 5
 
 
@@ -128,6 +145,7 @@ def grow_hitbox(amount):
         amount (float): pixels to add to the radius.
     """
     global radius
+    # __: min() stops it from growing past the biggest size
     radius = min(MAX_RADIUS, radius + amount)
 
 
@@ -136,15 +154,31 @@ def reset_hitbox():
     Sets the hitbox back to its starting size.
     """
     global radius
+    # __: called at the start of each tunnel so a bad run in one doesn't ruin the next
     radius = START_RADIUS
+
+
+def load_player_images():
+    """
+    Makes Ammar's droplet in every state and every size it can grow to.
+    """
+    for look in ('liquid', 'ice', 'steam'):
+        picture = PhotoImage(file=os.path.join(HERE, 'images', 'drop_' + look + '.gif'))
+        for size in range(MIN_RADIUS, MAX_RADIUS + 1):
+            # __: turtle can't resize pictures, so stretch the 10 x 11 pixel drawing here
+            # __: it's as wide as the hitbox, so what you see is what can get hit
+            bigger = picture.zoom(size * 2, round(size * 2.2)).subsample(10, 11)
+            addshape(look + str(size), Shape('image', bigger))
 
 
 def draw_player():
     """
-    Draws the molecule as a dot.
+    Stamps the droplet for the current state and size.
     """
+    # __: the radius grows a tiny bit each frame but the pictures are whole sizes, so round it
+    shape(state + str(round(radius)))
     goto(bird.x, bird.y)
-    dot(radius * 2, {'liquid': '#3fa9f5', 'ice': '#e6f6ff', 'steam': '#d9d9d9'}[state])
+    stamp()
 
 
 # PILLARS (JJ)
@@ -163,6 +197,7 @@ def pillar_image(kind, size, side):
     Returns:
         str: path to the gif.
     """
+    # __: files are named like ice_tall_top.gif, so the name can be built from the parts
     name = kind + '_' + size + ('_top' if side == 'top' else '') + '.gif'
     return os.path.join(HERE, 'images', 'pillars', name)
 
@@ -171,6 +206,7 @@ def load_pillar_images():
     """
     Tells turtle about every pillar gif so they can be stamped on screen.
     """
+    # __: turtle can only stamp pictures it was given ahead of time
     for current in TUNNELS:
         for size in PILLAR_SIZES:
             for side in ('top', 'bottom'):
@@ -184,6 +220,7 @@ def pick_sizes():
     Returns:
         tuple: (top size, bottom size), None means no pillar on that side.
     """
+    # __: None is an option so some obstacles only have a top or only a bottom
     options = [None] + list(PILLAR_SIZES)
     while True:
         top = choice(options)
@@ -199,10 +236,11 @@ def update_obstacles(speed, spawn_every, can_spawn):
     Moves the pillars left, adds new ones and removes the ones that are gone.
 
     Parameters:
-        speed (int): pixels moved left each frame.
-        spawn_every (int): frames between new pillars.
+        speed (float): pixels moved left each frame.
+        spawn_every (float): frames between new pillars.
         can_spawn (bool): False during the start of a tunnel.
     """
+    # __: sliding the pillars left is what makes it look like you're flying forward
     for p in pillars:
         p['x'] -= speed
 
@@ -230,6 +268,7 @@ def pillar_boxes(p):
     Returns:
         list: a (left, right, bottom, top) tuple for each rectangle.
     """
+    # __: how far the pipes are from the middle of the screen
     wall = HEIGHT / 2 - WALL
     boxes = []
     for side in ('top', 'bottom'):
@@ -238,6 +277,7 @@ def pillar_boxes(p):
             # JJ: top pillars hang down from the ceiling so everything is flipped
             sign = 1 if side == 'top' else -1
             edge = sign * (wall - PILLAR_SIZES[size]['height'])  # JJ: where the tip is
+            # __: stack the strips one after another from the tip back to the wall
             for width, height in PILLAR_SIZES[size]['bands']:
                 end = edge + sign * height
                 boxes.append((p['x'] - width / 2, p['x'] + width / 2, min(edge, end), max(edge, end)))
@@ -278,6 +318,7 @@ def clear_obstacles():
     """
     Removes every pillar.
     """
+    # __: used when the tunnel changes, so the old type of pillar doesn't carry over
     pillars.clear()
 
 
@@ -289,6 +330,7 @@ def draw_obstacles():
     for p in pillars:
         for side in ('top', 'bottom'):
             size = p[side]
+            # __: None means there's no pillar on this side
             if size:
                 height = PILLAR_SIZES[size]['height']
                 shape(pillar_image(p['kind'], size, side))
@@ -309,10 +351,10 @@ def spawn_reactant():
     # RA: weights make the common reactants show up more
     kind = choices(REACTANTS, weights=[r['weight'] for r in REACTANTS])[0]
     # RA: keep it between the walls so it can always be reached
-    limit = HEIGHT // 2 - WALL - REACTANT_SIZE
+    limit = HEIGHT // 2 - WALL - REACTANT_WIDTH // 2
     pos = vector(WIDTH // 2 - 1, randrange(-limit, limit))
     # RA: skip this one if it would show up inside a pillar
-    if any(touches(pos, REACTANT_SIZE, box) for p in pillars for box in pillar_boxes(p)):
+    if any(touches(pos, REACTANT_WIDTH / 2, box) for p in pillars for box in pillar_boxes(p)):
         return
     reactants.append({'pos': pos, 'kind': kind})
 
@@ -322,13 +364,29 @@ def move_reactants(speed):
     Moves reactants left and removes the ones off screen.
 
     Parameters:
-        speed (int): pixels moved left each frame.
+        speed (float): pixels moved left each frame.
     """
+    # __: same speed as the pillars so they never drift into each other
     for r in reactants:
         r['pos'].x -= speed
     # RA: the oldest one is always first, same as how the original removes dots
     while len(reactants) > 0 and not inside(reactants[0]['pos']):
         reactants.pop(0)
+
+
+def reactant_box(r):
+    """
+    Gets the rectangle a reactant's picture covers.
+
+    Parameters:
+        r (dict): the reactant from reactants.
+
+    Returns:
+        tuple: (left, right, bottom, top) of the rectangle.
+    """
+    # __: the position is the middle of the picture, so each side is half its size away
+    x, y = r['pos'].x, r['pos'].y
+    return (x - REACTANT_WIDTH / 2, x + REACTANT_WIDTH / 2, y - REACTANT_HEIGHT / 2, y + REACTANT_HEIGHT / 2)
 
 
 def check_reactions():
@@ -337,7 +395,8 @@ def check_reactions():
     """
     # RA: loop over a copy since items get removed from the list
     for r in reactants[:]:
-        if abs(r['pos'] - bird) < radius + REACTANT_SIZE / 2:
+        # __: same check as the pillars, so touching any part of the picture counts
+        if touches(bird, radius, reactant_box(r)):
             reactants.remove(r)
             react(r['kind'])
 
@@ -350,21 +409,23 @@ def react(kind):
         kind (dict): the reactant from REACTANTS.
     """
     global radius, message, message_frames
+    # __: the more water the equation uses, the more you shrink
     radius = max(MIN_RADIUS, radius - kind['water'] * SHRINK_PER_WATER)
+    # __: show the equation so you can see why you shrank
     message = kind['equation'] + '   (-' + str(kind['water']) + ' H₂O)'
     message_frames = MESSAGE_SECONDS * FPS
 
 
 def draw_reactants():
     """
-    Draws each reactant as a dot with its formula above it.
+    Stamps each reactant with its formula under it.
     """
     for r in reactants:
+        shape(REACTANT_IMAGE)
         goto(r['pos'].x, r['pos'].y)
-        dot(REACTANT_SIZE + 4, 'black')  # RA: dark outline so it shows on any background
-        dot(REACTANT_SIZE, r['kind']['colour'])
-        text(r['pos'].x, r['pos'].y - REACTANT_SIZE - 6, r['kind']['formula'], 11,
-             TUNNELS[tunnel]['text'])
+        stamp()
+        # __: they all use the same picture, so the formula is how you tell them apart
+        text(r['pos'].x, r['pos'].y - 26, r['kind']['formula'], 13, TUNNELS[tunnel]['text'], bold=True)
 
 
 # TUNNELS AND GAME FLOW (RA)
@@ -379,6 +440,7 @@ def inside(point):
     Returns:
         bool: True if it is on screen, otherwise False.
     """
+    # __: (0, 0) is the middle, so each edge is half the width or height away
     return -WIDTH / 2 < point.x < WIDTH / 2 and -HEIGHT / 2 < point.y < HEIGHT / 2
 
 
@@ -395,11 +457,12 @@ def in_tunnel():
 
 def set_background(current):
     """
-    Shows the tunnel's background, or its colour if the image is missing.
+    Shows a background, or its colour if the image is missing.
 
     Parameters:
-        current (dict): the tunnel from TUNNELS.
+        current (dict): a tunnel from TUNNELS, or START_SCREEN.
     """
+    # __: a missing picture would crash the game, so fall back to a plain colour
     path = os.path.join(HERE, current['image'])
     if os.path.exists(path):
         bgpic(path)
@@ -421,6 +484,7 @@ def start_tunnel(index):
     state = current['state']
     tunnel_frames = 0
     banner_frames = BANNER_SECONDS * FPS
+    # __: start with an empty tunnel so nothing from the last one can hit you
     clear_obstacles()
     reactants.clear()
     reset_hitbox()
@@ -432,6 +496,7 @@ def start_game():
     Resets everything and starts the first tunnel.
     """
     global score, alive, game_state, message_frames
+    # __: put everything back, this runs for the first game and for every restart
     bird.x = -WIDTH // 4
     bird.y = 0
     score = 0.0
@@ -455,6 +520,7 @@ def update_game():
     update_player()
     grow_hitbox(current['growth'] / FPS)  # RA: growth is per second so divide by FPS
 
+    # __: nothing spawns while the intro is up so you have time to read it
     can_spawn = banner_frames == 0
     if banner_frames > 0:
         banner_frames -= 1
@@ -465,13 +531,16 @@ def update_game():
     speed = current['pillar_speed'] * pace
     update_obstacles(speed, current['pillar_spawn'] / pace, can_spawn)
     move_reactants(speed)
+    # __: random chance every frame, same way the original adds its dots
     if can_spawn and randrange(current['reactant_spawn']) == 0:
         spawn_reactant()
     check_reactions()
 
+    # __: count down until the equation goes away
     if message_frames > 0:
         message_frames -= 1
 
+    # __: hitting the pipes or a pillar ends the game
     if not in_tunnel() or hit_obstacle():
         alive = False
         game_state = 'over'
@@ -500,6 +569,7 @@ def text(x, y, words, size=16, colour='white', align='center', bold=False):
         align (str): 'left', 'center' or 'right'.
         bold (bool): True for bold text.
     """
+    # __: write() starts from wherever the turtle is, so move there first
     goto(x, y)
     color(colour)
     write(words, align=align, font=('Arial', size, 'bold' if bold else 'normal'))
@@ -515,6 +585,7 @@ def panel(width, height, cx=0, cy=0):
         cx (float): x of the centre.
         cy (float): y of the centre.
     """
+    # __: start at the bottom left corner, go around the other three and turtle fills it in
     goto(cx - width / 2, cy - height / 2)
     color('#15181e')
     begin_fill()
@@ -544,26 +615,28 @@ def draw():
     """
     Redraws the whole screen for the current game state.
     """
+    # __: wipe the last frame, everything gets drawn again every time
     clear()
     if game_state == 'start':
-        panel(560, 250)
-        text(0, 60, 'DEW OR DIE', 40, '#7fd3ff', bold=True)
-        text(0, 20, 'You are a water molecule. Survive all four tunnels.', 15)
-        text(0, -8, 'Hold SPACE to rise, release to fall.', 15)
-        text(0, -36, 'You grow and everything speeds up. Fly through reactants to shrink.', 15)
-        text(0, -85, 'Press SPACE to start', 18, '#ffd166', bold=True)
+        # __: the title and START button are already in the background, so only the controls are added
+        panel(660, 28, 0, -193)
+        text(0, -202, 'Press SPACE or click START. Hold SPACE to rise, let go to fall, hit reactants to shrink.', 14)
     else:
+        # __: back to front, so the molecule and the text end up on top of the pillars
         draw_obstacles()
         draw_reactants()
         draw_player()
         draw_hud()
         current = TUNNELS[tunnel]
+        # __: introduce the tunnel for the first couple of seconds
         if banner_frames > 0 and game_state == 'playing':
             text(0, 90, 'TUNNEL ' + str(tunnel + 1) + ': ' + current['name'].upper(), 28,
                  current['text'], bold=True)
             text(0, 60, current['intro'], 16, current['text'])
+        # __: equation from the last reaction, just above the bottom pipe
         if message_frames > 0:
             text(0, -HEIGHT / 2 + WALL + 12, message, 16, '#ffd166', bold=True)
+        # __: the end screens go on top of the last frame so you can see what you hit
         if game_state == 'over':
             panel(640, 200)
             text(0, 35, "YOUR MOLECULE DIDN'T MAKE IT", 26, '#ff6b6b', bold=True)
@@ -575,6 +648,7 @@ def draw():
             text(0, 35, 'YOU MADE IT THROUGH ALL 4 TUNNELS', 24, '#7fe3a0', bold=True)
             text(0, -5, 'Final time: ' + format(score, '.1f') + ' s', 16)
             text(0, -60, 'Press R to play again', 18, '#ffd166', bold=True)
+    # __: show the finished frame all at once so it doesn't flicker
     update()
 
 
@@ -595,16 +669,32 @@ def space_down():
     """
     SPACE starts the game from the start screen, otherwise it's a press.
     """
+    # __: one key does two jobs, so it depends which screen we're on
     if game_state == 'start':
         start_game()
     elif game_state == 'playing':
         press()
 
 
+def click_start(x, y):
+    """
+    Starts the game when the START button is clicked.
+
+    Parameters:
+        x (float): x position of the click.
+        y (float): y position of the click.
+    """
+    left, right, bottom, top = START_BUTTON
+    # __: the button is only a picture, so check if the click landed on it
+    if game_state == 'start' and left < x < right and bottom < y < top:
+        start_game()
+
+
 def space_up():
     """
     Passes SPACE releases on to the molecule.
     """
+    # __: ignore it on the menus, there's no molecule to control yet
     if game_state == 'playing':
         release()
 
@@ -613,14 +703,17 @@ def restart():
     """
     R restarts after a crash or a win.
     """
+    # __: only works once the game has ended, so you can't reset a good run by accident
     if game_state in ('over', 'win'):
         start_game()
 
 
 # Main program
 if __name__ == '__main__':
+    # __: a little bigger than the backgrounds so the edges don't get cut off
     setup(WIDTH + 20, HEIGHT + 20, 370, 0)
     title('Dew or Die')
+    # __: same three lines as the original: no arrow, no pen lines, no slow animation
     hideturtle()
     up()
     tracer(False)
@@ -628,7 +721,12 @@ if __name__ == '__main__':
     onkeypress(space_down, 'space')
     onkeyrelease(space_up, 'space')
     onkey(restart, 'r')
+    onscreenclick(click_start)
+    # __: load every picture once at the start so nothing lags in the middle of a game
+    load_player_images()
     load_pillar_images()
-    set_background(TUNNELS[0])
+    addshape(REACTANT_IMAGE)
+    set_background(START_SCREEN)
+    # __: tick() keeps calling itself, and done() keeps the window open
     tick()
     done()
