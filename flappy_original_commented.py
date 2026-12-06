@@ -16,26 +16,26 @@ Exercises
 3. Vary the size of the balls.
 4. Allow the bird to move forward and back.
 """
-# RA: the docstring above is Grant Jenks' description, the exercises are his ideas for changing the game
+# AS: the docstring above is Grant Jenks' description, the exercises are his ideas for changing the game
 
-# RA: random is for where new balls show up, turtle draws everything and runs the window
+# AS: random is for where new balls show up, turtle draws everything and runs the window
 from random import *
 from turtle import *
 
-# RA: vector is a 2D point from freegames, it can be moved, subtracted and measured
+# AS: vector is a 2D point from freegames, it can be moved, subtracted and measured
 from freegames import vector
 
-# RA: the bird starts in the middle of the screen
+# AS: the bird starts in the middle of the screen
 bird = vector(0, 0)
-# RA: every ball on screen, new ones go on the end so the oldest one is always first
+# AS: every ball on screen, new ones go on the end so the oldest one is always first
 balls = []
 
 
 def tap(x, y):
     """Move bird up in response to screen tap."""
-    # RA: x and y are where you clicked, they aren't used since a click anywhere makes it jump
+    # AS: x and y are where you clicked, they aren't used since a click anywhere makes it jump
     up = vector(0, 30)
-    # RA: jump 30 pixels up, gravity in move() pulls the bird back down after
+    # AS: jump 30 pixels up, gravity in move() pulls the bird back down after
     bird.move(up)
 
 
