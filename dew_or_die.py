@@ -33,12 +33,12 @@ START_RADIUS = 8
 MIN_RADIUS = 6     # RA: reactants can't shrink you past this, or you'd be too small to see
 MAX_RADIUS = 30    # RA: growth stops here so the game stays winnable
 
-# RA: how each state moves, in pixels per frame. lift and gravity are how quickly it speeds up
-# RA: when you hold or let go of SPACE, rise and fall are its top speeds
+# AS: how each state moves, in pixels per frame. lift and gravity are how quickly it speeds up
+# AS: when you hold or let go of SPACE, rise and fall are its top speeds
 PHYSICS = {
     'liquid': {'lift': 1.5, 'gravity': 1.5, 'rise': 8, 'fall': 8},
-    'ice': {'lift': 1.0, 'gravity': 1.8, 'rise': 5, 'fall': 9},    # RA: heavy, so it climbs slowly and sinks fast
-    'steam': {'lift': 1.2, 'gravity': 0.9, 'rise': 8, 'fall': 6},  # RA: light, so it takes a while to come back down
+    'ice': {'lift': 1.0, 'gravity': 1.8, 'rise': 5, 'fall': 9},    # AS: heavy, so it climbs slowly and sinks fast
+    'steam': {'lift': 1.2, 'gravity': 0.9, 'rise': 8, 'fall': 6},  # AS: light, so it takes a while to come back down
 }
 
 # RA: size of Ammar's reactant picture on screen
@@ -104,8 +104,8 @@ REACTANT_IMAGE = os.path.join(HERE, 'images', 'reactant.gif')
 # RA: the molecule only moves up and down, everything else moves left past it
 bird = vector(-WIDTH // 4, 0)
 radius = START_RADIUS
-holding = False    # RA: True while SPACE is held down
-velocity = 0       # RA: pixels moved per frame, positive is up
+holding = False    # AS: True while SPACE is held down
+velocity = 0       # AS: pixels moved per frame, positive is up
 # RA: what's on screen right now, new ones go on the end so the oldest is first
 pillars = []
 reactants = []
@@ -128,7 +128,7 @@ def press():
     Called when SPACE is pressed. The molecule rises until it's released.
     """
     global holding
-    # RA: just remember it's held, update_player() does the moving so it's smooth
+    # AS: just remember it's held, update_player() does the moving so it's smooth
     holding = True
 
 
@@ -146,8 +146,8 @@ def update_player():
     """
     global velocity
     physics = PHYSICS[state]
-    # RA: speed up a bit each frame instead of jumping like the original, so each state has its own weight
-    # RA: min() and max() keep it under its top speed
+    # AS: speed up a bit each frame instead of jumping like the original, so each state has its own weight
+    # AS: min() and max() keep it under its top speed
     if holding:
         velocity = min(velocity + physics['lift'], physics['rise'])
     else:
