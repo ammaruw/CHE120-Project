@@ -7,3 +7,9 @@ Group members (GitHub):
 - Jayden Jang, JJ (JaydenUWaterloo)
 - Raahim Arain, RA (RaahimArain)
 - Ammar Rao, AR (ammaruw)
+
+Music Credits:
+- -Sky Fortress- by Waterflame (Normal Tunnel)
+- -Control: Crowd- by Waterflame (Cold Tunnel)
+- -Killstealer- by Waterflame (Hot Tunnel)
+- -Radioactive- by Waterflame (Gas Tunnel)
