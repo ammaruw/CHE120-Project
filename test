@@ -91,11 +91,14 @@ def restart():
 
 # Main program
 if __name__ == '__main__':
-    # Fit the Turtle window to the game's 800 x 450 pixel play area.
     setup(WIDTH, HEIGHT)
     title('Dew or Die')
-    # Keep the game window fixed-size.
-    getcanvas().winfo_toplevel().resizable(False, False)
+
+    # Set the actual window size and position.
+    window = getcanvas().winfo_toplevel()
+    window.state('normal')
+    window.geometry('820x490+100+100')
+    window.resizable(False, False)
     # RA: same three lines as the original: no arrow, no pen lines, no slow animation
     hideturtle()
     up()
