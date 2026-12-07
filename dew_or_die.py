@@ -13,8 +13,15 @@ from random import choice, choices, randrange
 from tkinter import PhotoImage
 from turtle import *
 
-import pygame
 from freegames import vector
+
+# RA: only the music needs pygame, so without it (or without speakers) the game still runs, just silently
+try:
+    import pygame
+    pygame.mixer.init()
+    music_on = True
+except (ImportError, RuntimeError):
+    music_on = False
 
 
 # SETTINGS (RA)
@@ -48,7 +55,7 @@ REACTANT_HEIGHT = 15
 SHRINK_PER_WATER = 3   # RA: radius lost per water molecule used up
 MESSAGE_SECONDS = 2    # RA: how long the equation stays up after a reaction
 
-# music fade times, in milliseconds
+# AS: music fade times, in milliseconds
 FADE_IN_MS = 500
 FADE_OUT_MS = 1000
 
@@ -455,8 +462,8 @@ def draw_reactants():
         text(r['pos'].x, r['pos'].y - 26, r['kind']['formula'], 13, TUNNELS[tunnel]['text'], bold=True)
 
 
-# MUSIC
-# songs by Waterflame
+# MUSIC (AS)
+# AS: songs by Waterflame
 
 def play_music(current):
     """
@@ -465,10 +472,12 @@ def play_music(current):
     Parameters:
         current (dict): a tunnel from TUNNELS.
     """
-    # stop first, loading during a fade out would freeze the game until the fade ends
+    if not music_on:
+        return
+    # AS: stop first, loading during a fade out would freeze the game until the fade ends
     pygame.mixer.music.stop()
     path = os.path.join(HERE, current['song'])
-    # like the backgrounds, a missing file shouldn't crash the game
+    # AS: like the backgrounds, a missing file shouldn't crash the game
     if os.path.exists(path):
         pygame.mixer.music.load(path)
         pygame.mixer.music.play(start=current['song_start'], fade_ms=FADE_IN_MS)
@@ -566,7 +575,7 @@ def update_game():
     # RA: score is survival time
     score += FRAME_MS / 1000
     tunnel_frames += 1
-    # the frame where the last second of this tunnel begins
+    # AS: the frame where the last second of this tunnel begins
     fade_frame = current['seconds'] * FPS - FADE_OUT_MS // FRAME_MS
 
     update_player()
@@ -596,13 +605,13 @@ def update_game():
     if not in_tunnel() or hit_obstacle():
         alive = False
         game_state = 'over'
-        # if the tunnel was in its last second, the song is already fading out
-        if tunnel_frames < fade_frame:
+        # AS: if the tunnel was in its last second, the song is already fading out
+        if music_on and tunnel_frames < fade_frame:
             pygame.mixer.music.fadeout(FADE_OUT_MS)
         return
 
-    # start fading early so the song is gone right as the tunnel ends
-    if tunnel_frames == fade_frame:
+    # AS: start fading early so the song is gone right as the tunnel ends
+    if music_on and tunnel_frames == fade_frame:
         pygame.mixer.music.fadeout(FADE_OUT_MS)
 
     # RA: next tunnel when time is up, win after the last one
@@ -772,6 +781,7 @@ if __name__ == '__main__':
     # RA: a little bigger than the backgrounds so the edges don't get cut off
     setup(WIDTH + 20, HEIGHT + 20, 370, 0)
     title('Dew or Die')
+    bgcolor('#15181e')  # RA: dark edge around the pictures instead of white
     # RA: same three lines as the original: no arrow, no pen lines, no slow animation
     hideturtle()
     up()
@@ -781,7 +791,6 @@ if __name__ == '__main__':
     onkeyrelease(space_up, 'space')
     onkey(restart, 'r')
     onscreenclick(click_start)
-    pygame.mixer.init()
     # RA: load every picture once at the start so nothing lags in the middle of a game
     load_player_images()
     load_pillar_images()
