@@ -13,6 +13,7 @@ from random import choice, choices, randrange
 from tkinter import PhotoImage
 from turtle import *
 
+import pygame
 from freegames import vector
 
 
@@ -47,6 +48,10 @@ REACTANT_HEIGHT = 15
 SHRINK_PER_WATER = 3   # RA: radius lost per water molecule used up
 MESSAGE_SECONDS = 2    # RA: how long the equation stays up after a reaction
 
+# music fade times, in milliseconds
+FADE_IN_MS = 500
+FADE_OUT_MS = 1000
+
 # JJ: Ammar's pillar art comes in three sizes, these are their sizes on screen in pixels
 # JJ: bands are the hitbox, strips of (width, height) going from the tip of the pillar
 # JJ: to the wall, so the wide base counts but the empty corners beside it don't
@@ -61,21 +66,25 @@ MIN_GAP = 96   # JJ: smallest opening between pillars, the biggest molecule is 6
 # RA: pillar_spawn is frames between pillars and reactant_spawn is a 1 in that many chance each frame
 TUNNELS = [
     {'name': 'Normal', 'state': 'liquid', 'pillar': 'normal', 'seconds': 30,
+     'song': 'normal_tunnel.mp3', 'song_start': 58.5,
      'image': 'images/normal.gif', 'colour': '#3e4c6b', 'text': 'white',
      'intro': 'Liquid water. Dodge the pillars.',
-     'growth': 0.25, 'pillar_speed': 5, 'pillar_spawn': 64, 'reactant_spawn': 70},
+     'growth': 0.5, 'pillar_speed': 6, 'pillar_spawn': 64, 'reactant_spawn': 70},
     {'name': 'Cold', 'state': 'ice', 'pillar': 'ice', 'seconds': 30,
+     'song': 'ice_tunnel.mp3', 'song_start': 205,
      'image': 'images/cold.gif', 'colour': '#6f9cc4', 'text': 'white',
      'intro': 'You froze into ice: slow to rise and quick to sink.',
-     'growth': 0.30, 'pillar_speed': 5, 'pillar_spawn': 60, 'reactant_spawn': 60},
+     'growth': 0.60, 'pillar_speed': 7, 'pillar_spawn': 60, 'reactant_spawn': 60},
     {'name': 'Hot', 'state': 'liquid', 'pillar': 'fire', 'seconds': 30,
+     'song': 'fire_tunnel.mp3', 'song_start': 140,
      'image': 'images/hot.gif', 'colour': '#6b2a2a', 'text': 'white',
      'intro': 'You melted back into liquid, and everything moves faster.',
-     'growth': 0.40, 'pillar_speed': 7, 'pillar_spawn': 44, 'reactant_spawn': 55},
+     'growth': 0.80, 'pillar_speed': 8, 'pillar_spawn': 44, 'reactant_spawn': 55},
     {'name': 'Gas', 'state': 'steam', 'pillar': 'steam', 'seconds': 30,
+     'song': 'toxicgas_tunnel.mp3', 'song_start': 25.9,
      'image': 'images/gas.gif', 'colour': '#5f6570', 'text': 'white',
      'intro': 'You boiled into steam: light, floaty and slow to fall.',
-     'growth': 0.50, 'pillar_speed': 8, 'pillar_spawn': 38, 'reactant_spawn': 50},
+     'growth': 1, 'pillar_speed': 10, 'pillar_spawn': 38, 'reactant_spawn': 50},
 ]
 
 # RA: water is how many H2O the balanced equation uses, so it sets how much you shrink
@@ -446,6 +455,25 @@ def draw_reactants():
         text(r['pos'].x, r['pos'].y - 26, r['kind']['formula'], 13, TUNNELS[tunnel]['text'], bold=True)
 
 
+# MUSIC
+# songs by Waterflame
+
+def play_music(current):
+    """
+    Fades in a tunnel's song, starting partway through it.
+
+    Parameters:
+        current (dict): a tunnel from TUNNELS.
+    """
+    # stop first, loading during a fade out would freeze the game until the fade ends
+    pygame.mixer.music.stop()
+    path = os.path.join(HERE, current['song'])
+    # like the backgrounds, a missing file shouldn't crash the game
+    if os.path.exists(path):
+        pygame.mixer.music.load(path)
+        pygame.mixer.music.play(start=current['song_start'], fade_ms=FADE_IN_MS)
+
+
 # TUNNELS AND GAME FLOW (RA)
 
 def inside(point):
@@ -507,6 +535,7 @@ def start_tunnel(index):
     reactants.clear()
     reset_hitbox()
     set_background(current)
+    play_music(current)
 
 
 def start_game():
@@ -537,6 +566,8 @@ def update_game():
     # RA: score is survival time
     score += FRAME_MS / 1000
     tunnel_frames += 1
+    # the frame where the last second of this tunnel begins
+    fade_frame = current['seconds'] * FPS - FADE_OUT_MS // FRAME_MS
 
     update_player()
     grow_hitbox(current['growth'] / FPS)  # RA: growth is per second so divide by FPS
@@ -565,7 +596,14 @@ def update_game():
     if not in_tunnel() or hit_obstacle():
         alive = False
         game_state = 'over'
+        # if the tunnel was in its last second, the song is already fading out
+        if tunnel_frames < fade_frame:
+            pygame.mixer.music.fadeout(FADE_OUT_MS)
         return
+
+    # start fading early so the song is gone right as the tunnel ends
+    if tunnel_frames == fade_frame:
+        pygame.mixer.music.fadeout(FADE_OUT_MS)
 
     # RA: next tunnel when time is up, win after the last one
     if tunnel_frames >= current['seconds'] * FPS:
@@ -743,6 +781,7 @@ if __name__ == '__main__':
     onkeyrelease(space_up, 'space')
     onkey(restart, 'r')
     onscreenclick(click_start)
+    pygame.mixer.init()
     # RA: load every picture once at the start so nothing lags in the middle of a game
     load_player_images()
     load_pillar_images()
