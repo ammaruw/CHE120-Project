@@ -1,3 +1,11 @@
+# Dew or Die - CHE 120 Project, Group 31
+# Abdullah's first version of the molecule and music, kept to show how it was built
+# The finished game is dew_or_die.py, which doesn't need this file
+#
+# Abdullah Sarfraz, AS (abdullahsfz)
+# Jayden Jang, JJ (JaydenUWaterloo)
+# Raahim Arain, RA (RaahimArain)
+# Ammar Rao, AR (ammaruw)
 
 from math import *
 from random import *
@@ -7,7 +15,7 @@ import pygame
 import time
 pygame.mixer.init()
 
-#Starting variables
+# AS: Starting variables
 player = vector(0, 0)
 holding_space = False
 state = "ice"
@@ -99,7 +107,7 @@ def end_game():
 
     game_over = True
 
-    # Fade music out over 2 seconds (2000 milliseconds)
+    # AS: Fade music out over 2 seconds (2000 milliseconds)
     pygame.mixer.music.fadeout(2000)
 
     player_drawer.clear()
@@ -163,8 +171,8 @@ def random_state_change():
     new_state = choice(states)
 
     change_state(new_state)
-    reset_hitbox()  # Reset hitbox when state changes
-    # Schedule the next state change (2-10 seconds)
+    reset_hitbox()  # AS: Reset hitbox when state changes
+    # AS: Schedule the next state change (2-10 seconds)
     next_change = randint(2000, 10000)
     screen.ontimer(random_state_change, next_change)
     
@@ -177,11 +185,11 @@ hitbox_drawer.hideturtle()
 hitbox_drawer.penup()
 
 def draw_player():
-    # Clear previous drawings
+    # AS: Clear previous drawings
     player_drawer.clear()
     hitbox_drawer.clear()
 
-    # Draw player
+    # AS: Draw player
     player_drawer.goto(player.x, player.y)
     if state == "ice":
         player_drawer.dot(10, "cyan")
@@ -190,7 +198,7 @@ def draw_player():
     else:
         player_drawer.dot(10, "blue")
 
-    # Draw hitbox
+    # AS: Draw hitbox
     hitbox_drawer.goto(player.x, player.y - hitbox_radius)
     hitbox_drawer.setheading(0)
     hitbox_drawer.pendown()
@@ -221,7 +229,7 @@ screen.listen()
 screen.onkeypress(press_space, "space")
 screen.onkeyrelease(release_space, "space")
 
-play_state_music()  # Start music for initial ice state
+play_state_music()  # AS: Start music for initial ice state
 
 screen.ontimer(random_state_change, randint(10000, 30000))
 
